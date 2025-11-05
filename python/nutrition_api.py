@@ -1,23 +1,21 @@
 from flask import Flask, request, jsonify
+from flask_cors import CORS
 
 app = Flask(__name__)
+CORS(app)  # allow requests from React
 
-@app.route('/nutrition', methods=['POST'])
-def nutrition():
-    data = request.get_json()
+@app.route("/recommend", methods=["POST"])
+def recommend():
     try:
-        age = float(data['age'])
-        bmi = float(data['bmi'])
-        gender = data.get('gender', '').lower()
-        goal = data.get('goal', '').lower()       # weight_loss, muscle_gain, maintain
-        activity = data.get('activity', '').lower()  # low, moderate, high
+        data = request.get_json()
+        age = float(data["age"])
+        bmi = float(data["bmi"])
+        gender = data.get("gender", "male").lower()
+        activity = data.get("activity", "moderate").lower()  # low, moderate, high
+        goal = data.get("goal", "maintain").lower()          # weight_loss, muscle_gain, maintain
 
-        # --- Calculate basic calorie target ---
-        if gender == "male":
-            base_calories = 2000
-        else:
-            base_calories = 1800
-
+        # --- Base calories ---
+        base_calories = 2000 if gender == "male" else 1800
         if activity == "high":
             base_calories += 400
         elif activity == "moderate":
@@ -30,47 +28,61 @@ def nutrition():
             calories = base_calories - 400
             food_focus = "High protein, low carbs, high fiber"
             meals = [
-                "Breakfast: Oats with skimmed milk and boiled eggs",
-                "Lunch: Brown rice with grilled chicken and vegetables",
-                "Dinner: Vegetable salad with light dressing"
+                {"time": "Breakfast", "foods": [
+                    {"name": "Oatmeal with Banana", "calories": 350, "protein": 12, "carbs": 60, "fat": 8},
+                    {"name": "Green Tea", "calories": 5, "protein": 0, "carbs": 1, "fat": 0}
+                ]},
+                {"time": "Lunch", "foods": [
+                    {"name": "Grilled Chicken with Rice", "calories": 500, "protein": 40, "carbs": 55, "fat": 10}
+                ]},
+                {"time": "Dinner", "foods": [
+                    {"name": "Salad with Tuna", "calories": 400, "protein": 30, "carbs": 20, "fat": 15}
+                ]}
             ]
         elif goal == "muscle_gain":
             calories = base_calories + 400
             food_focus = "High protein, complex carbs, healthy fats"
             meals = [
-                "Breakfast: Scrambled eggs with whole-grain toast",
-                "Lunch: Chicken breast with sweet potatoes",
-                "Dinner: Tuna sandwich with fruit smoothie"
-            ]
-        elif goal == "maintain":
-            calories = base_calories
-            food_focus = "Balanced protein, carbs, and fiber"
-            meals = [
-                "Breakfast: Smoothie with oats and banana",
-                "Lunch: Jollof rice with fish and salad",
-                "Dinner: Boiled yam with vegetables"
+                {"time": "Breakfast", "foods": [
+                    {"name": "Scrambled Eggs with Spinach", "calories": 320, "protein": 25, "carbs": 5, "fat": 22},
+                    {"name": "Whole-Wheat Toast with Avocado", "calories": 200, "protein": 8, "carbs": 25, "fat": 10}
+                ]},
+                {"time": "Lunch", "foods": [
+                    {"name": "Quinoa Salad with Chickpeas and Veggies", "calories": 450, "protein": 20, "carbs": 60, "fat": 15},
+                    {"name": "Grilled Chicken Strips", "calories": 180, "protein": 35, "carbs": 0, "fat": 4}
+                ]},
+                {"time": "Dinner", "foods": [
+                    {"name": "Baked Cod with Lemon and Herbs", "calories": 280, "protein": 40, "carbs": 2, "fat": 12},
+                    {"name": "Roasted Sweet Potatoes", "calories": 150, "protein": 3, "carbs": 35, "fat": 0},
+                    {"name": "Steamed Green Beans", "calories": 60, "protein": 3, "carbs": 12, "fat": 0}
+                ]}
             ]
         else:
             calories = base_calories
-            food_focus = "General balanced diet"
+            food_focus = "Balanced protein, carbs, and fiber"
             meals = [
-                "Breakfast: Bread with peanut butter and fruit",
-                "Lunch: Rice and beans with vegetables",
-                "Dinner: Light soup and fruits"
+                {"time": "Breakfast", "foods": [
+                    {"name": "Smoothie with oats and banana", "calories": 300, "protein": 10, "carbs": 50, "fat": 8}
+                ]},
+                {"time": "Lunch", "foods": [
+                    {"name": "Jollof rice with fish and salad", "calories": 550, "protein": 30, "carbs": 60, "fat": 15}
+                ]},
+                {"time": "Dinner", "foods": [
+                    {"name": "Boiled yam with vegetables", "calories": 400, "protein": 10, "carbs": 40, "fat": 5}
+                ]}
             ]
 
-        # --- Return structured JSON response ---
         result = {
-            "calories": f"{calories} kcal/day",
-            "food_focus": food_focus,
-            "meal_suggestions": meals
+            "daily_target": {"calories": calories, "protein": 150, "carbs": 250, "fat": 70},
+            "consumed": {"calories": 0, "protein": 0, "carbs": 0, "fat": 0},
+            "meals": meals,
+            "food_focus": food_focus
         }
-
         return jsonify(result)
 
     except Exception as e:
-        return jsonify({"error": str(e)})
+        return jsonify({"error": str(e)}), 400
 
 
-if __name__ == '__main__':
-    app.run(port=5003, debug=True)
+if __name__ == "__main__":
+    app.run(port=5001, debug=True)
